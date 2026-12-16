@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Proceso de integración - Canales de comunicación</title>
+<meta name="claude:search" content="Presentación 3D interactiva y vistosa para la dirección que explica el proceso completo de integración, desde el Welcome-Pack hasta la certificación Comercia 2.0, y tres canales de comunicación con un datáfono: aplicación Android con AIDL, comunicación a través de la nube y comunicación por red local con IP. Se pueden tocar los objetos, arrastrar para girar la cámara, usar pestañas y un modo de presentación automática. Estilo azul oscuro con luces brillantes.">
+<style>
+:root{--blue:#4472C4;--cy:#5EE0FF;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:#060f24}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{color:#fff;font-family:"Segoe UI",Calibri,Arial,sans-serif;display:flex;flex-direction:column}
+header{background:var(--blue);padding:10px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:600;flex:1 1 260px}
+#tabs{display:flex;gap:6px;flex-wrap:wrap}
+button{font-family:inherit;cursor:pointer}
+#tabs button,.ctl button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:16px;padding:6px 14px;font-size:14px}
+#tabs button.on{background:#fff;color:var(--blue);font-weight:600}
+.ctl{display:flex;gap:6px}
+#stage{flex:1;min-height:240px;position:relative;background:radial-gradient(ellipse at 50% 25%,#1d3f86 0%,#0b1b3a 62%,#060f24 100%);overflow:hidden}
+#stage canvas{display:block;width:100%;height:100%;touch-action:pan-y}
+#card{display:none;position:absolute;left:14px;top:14px;max-width:290px;background:rgba(8,22,52,.88);border:1px solid var(--cy);border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.4;box-shadow:0 0 18px rgba(94,224,255,.35);pointer-events:none}
+#card b{color:var(--cy)}
+#hint{position:absolute;right:14px;bottom:10px;font-size:12px;color:#9db4e0}
+#panel{background:linear-gradient(#0e2250,#0a1838);padding:0 20px 12px}
+#bar{height:3px;background:#1a2f63;margin:0 -20px 10px}
+#fill{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--cy));transition:width .4s}
+#who{display:inline-block;background:var(--blue);border-radius:12px;padding:2px 12px;font-size:13px;margin-bottom:6px}
+#title{font-size:22px;margin:0 0 4px;color:var(--cy)}
+#text{font-size:15px;line-height:1.45;max-width:900px;color:#e3ecff}
+nav{display:flex;align-items:center;gap:12px;margin-top:12px}
+nav button{background:var(--blue);color:#fff;border:0;border-radius:6px;padding:9px 18px;font-size:15px}
+nav button:disabled{opacity:.35;cursor:default}
+#dots{display:flex;gap:7px;flex:1;justify-content:center;flex-wrap:wrap}
+#dots i{width:10px;height:10px;border-radius:50%;background:#1a2f63;border:2px solid #7f93b8;cursor:pointer}
+#dots i.on{background:var(--cy);border-color:var(--cy);box-shadow:0 0 8px var(--cy)}
+</style>
+</head>
+<body>
+<header><h1>Proceso de integración - Canales de comunicación</h1><div id="tabs"></div><div class="ctl"><button id="auto">▶ Presentar</button><button id="fs">⛶</button></div></header>
+<div id="stage"><div id="card"></div><div id="hint">Arrastra para girar · rueda para acercar · toca los objetos</div></div>
+<div id="panel"><div id="bar"><i id="fill"></i></div><span id="who"></span><h2 id="title"></h2><div id="text"></div>
+<nav><button id="prev">← Anterior</button><div id="dots"></div><button id="next">Siguiente →</button></nav></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+var BL=0x4472C4,CY=0x5EE0FF,GN=0x4472C4,WH=0xffffff,$=function(i){return document.getElementById(i)};
+function M(c,e){return new THREE.MeshStandardMaterial({color:c,metalness:.35,roughness:.35,emissive:e||0,emissiveIntensity:e?.8:0})}
+function Gp(){return new THREE.Group()}
+function add(g,o,x,y,z,s){o.position.set(x,y,z||0);if(s)o.scale.setScalar(s);g.add(o);return o}
+function lerp(a,b,k){return a+(b-a)*k}
+function ez(k){k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)}
+function bk(k){k=Math.max(0,Math.min(1,k));return 1+2.7*Math.pow(k-1,3)+1.7*Math.pow(k-1,2)}
+function RB(w,h,d,r,c,x,y,z,e){var s=new THREE.Shape(),a=w/2,b=h/2;s.moveTo(-a+r,-b);s.lineTo(a-r,-b);s.quadraticCurveTo(a,-b,a,-b+r);s.lineTo(a,b-r);s.quadraticCurveTo(a,b,a-r,b);s.lineTo(-a+r,b);s.quadraticCurveTo(-a,b,-a,b-r);s.lineTo(-a,-b+r);s.quadraticCurveTo(-a,-b,-a+r,-b);
+ var g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelThickness:.02,bevelSize:.02,bevelSegments:2,curveSegments:5});g.translate(0,0,-d/2);
+ var m=new THREE.Mesh(g,M(c,e));m.position.set(x||0,y||0,z||0);return m}
+var GT=(function(){var c=document.createElement("canvas");c.width=c.height=64;var x=c.getContext("2d"),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,"rgba(255,255,255,1)");g.addColorStop(.3,"rgba(120,190,255,.5)");g.addColorStop(1,"rgba(60,120,255,0)");x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+function glow(col,s){var m=new THREE.Sprite(new THREE.SpriteMaterial({map:GT,color:col,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}));m.scale.set(s,s,1);return m}
+function lab(t,w,hi){var cv=document.createElement("canvas");cv.width=640;cv.height=112;var x=cv.getContext("2d");
+ x.beginPath();x.moveTo(30,4);x.arcTo(636,4,636,108,26);x.arcTo(636,108,4,108,26);x.arcTo(4,108,4,4,26);x.arcTo(4,4,636,4,26);x.closePath();
+ x.fillStyle=hi?"rgba(68,114,196,.93)":"rgba(8,22,52,.82)";x.fill();x.strokeStyle=hi?"#9cc2ff":"#5EE0FF";x.lineWidth=4;x.stroke();
+ var f=50;do{x.font="bold "+f+"px Segoe UI,Arial";f-=2}while(x.measureText(t).width>580&&f>14);
+ x.fillStyle="#fff";x.textAlign="center";x.fillText(t,320,72);
+ var s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false}));s.scale.set(w,w*112/640,1);s.renderOrder=10;return s}
+function L(g,t,x,y,z,w,h){return add(g,lab(t,w,h),x,y,z)}
+/* objetos */
+function tmTex(w,h,d){var c=document.createElement("canvas");c.width=w;c.height=h;d(c.getContext("2d"),w,h);return new THREE.CanvasTexture(c)}
+function tm(){var g=Gp(),b=RB(1.05,1.85,.5,.16,0xf4f7fb,0,1.15,0);b.rotation.x=-.3;g.add(b);
+ b.add(RB(1.12,.5,.74,.13,0xe1e6f0,0,.9,-.1));
+ var st=tmTex(256,512,function(x,w,h){x.beginPath();x.moveTo(44,0);x.arcTo(w,0,w,h,44);x.arcTo(w,h,0,h,44);x.arcTo(0,h,0,0,44);x.arcTo(0,0,w,0,44);x.closePath();x.clip();
+  var gr=x.createLinearGradient(0,0,w,h);gr.addColorStop(0,"#2a7bff");gr.addColorStop(1,"#0a3fb0");x.fillStyle=gr;x.fillRect(0,0,w,h);
+  x.fillStyle="#fff";x.font="bold 42px Segoe UI,Arial";x.textAlign="center";x.fillText("Comercia",w/2,h/2+10)});
+ var sc=new THREE.Mesh(new THREE.PlaneGeometry(.9,1.46),new THREE.MeshBasicMaterial({map:st,transparent:true}));sc.position.set(0,-.1,.275);b.add(sc);
+ var lt=tmTex(128,32,function(x){x.fillStyle="#6b7893";x.font="bold 24px Segoe UI,Arial";x.fillText("CM36",4,24)});
+ var lp=new THREE.Mesh(new THREE.PlaneGeometry(.4,.1),new THREE.MeshBasicMaterial({map:lt,transparent:true}));lp.position.set(-.28,.88,.31);b.add(lp);
+ [.12,.22,.32].forEach(function(x){var d=new THREE.Mesh(new THREE.CircleGeometry(.03,16),new THREE.MeshBasicMaterial({color:0x1c2440}));d.position.set(x,.88,.31);b.add(d)});
+ b.add(RB(.05,.4,.07,.02,0x2f7bff,.545,.35,0,0x2f7bff));b.add(RB(.06,.42,.5,.02,0x2f7bff,.6,.9,-.05,0x2f7bff));
+ g.add(RB(.9,.14,.55,.06,0xdfe6f2,0,.15,0));return g}
+function tmOld(){var g=Gp(),b=RB(.9,1.4,.34,.12,0x2a3552,0,.95,0);b.rotation.x=-.22;g.add(b);b.add(RB(.7,.42,.03,.06,CY,0,.38,.18,CY));
+ for(var r=0;r<4;r++)for(var c=0;c<3;c++)b.add(RB(.17,.1,.03,.03,0xaab8d8,(c-1)*.22,.0-r*.17,.18));g.add(RB(.7,.1,.45,.04,0x1a2340,0,.2,0));return g}
+function ph(){var g=Gp(),b=RB(.95,1.75,.14,.15,0x1c2440,0,.98,0);g.add(b);b.add(RB(.82,1.6,.03,.1,0x1457d9,0,0,.08,0x1457d9));
+ [[-.2,.45,CY],[.2,.45,GN],[-.2,.05,0xffb454],[.2,.05,0xff7aa8]].forEach(function(p){b.add(RB(.28,.28,.03,.07,p[2],p[0],p[1],.11))});b.add(RB(.5,.1,.03,.04,WH,0,-.45,.11));return g}
+function pc(){var g=Gp();g.add(RB(1.7,.3,1,.06,0x24304f,0,.15,0));g.add(RB(.25,.5,.15,.04,0x3b4a73,0,.55,0));var m=RB(2.1,1.3,.1,.1,0x1b2442,0,1.45,0);g.add(m);
+ m.add(RB(1.92,1.12,.02,.06,0x0f3b91,0,0,.06,0x0f3b91));m.add(RB(1.2,.12,.02,.03,CY,-.3,.35,.08,CY));m.add(RB(.8,.1,.02,.03,0x7f93b8,-.5,.1,.08));m.add(RB(.5,.3,.02,.05,GN,.55,-.3,.08,GN));return g}
+function gear(){var g=Gp();g.add(new THREE.Mesh(new THREE.TorusGeometry(.22,.07,8,16),M(CY,CY)));for(var i=0;i<8;i++){var a=i*Math.PI/4,b=RB(.12,.2,.07,.02,CY,Math.cos(a)*.33,Math.sin(a)*.33,0,CY);b.rotation.z=a-Math.PI/2;g.add(b)}return g}
+function pay(){var g=Gp();g.add(RB(1.8,1.5,.6,.15,0x1f2c52,0,.95,0));g.add(RB(1.8,.14,.62,.05,BL,0,1.62,0));var ge=gear();ge.position.set(0,.95,.36);ge.scale.setScalar(1.5);g.add(ge);g.userData.gr=ge;return g}
+function cld(){var g=Gp();[[-.6,0,.6],[.15,.25,.8],[.95,0,.55],[.2,-.1,.7]].forEach(function(p){var s=new THREE.Mesh(new THREE.SphereGeometry(p[2],24,18),M(0xeaf3ff,0x3a6fd8));s.position.set(p[0],p[1],0);g.add(s)});
+ var r=new THREE.Mesh(new THREE.TorusGeometry(1.5,.02,8,80),new THREE.MeshBasicMaterial({color:CY}));r.rotation.x=1.2;g.add(r);g.userData.rg=r;g.add(glow(0x4a8dff,4.5));return g}
+function rt(){var g=Gp();g.add(RB(1.6,.24,.9,.08,0x1f2c52,0,.2,0));[-.55,.55].forEach(function(x){var a=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.9,8),M(0x3b4a73));a.position.set(x,.75,-.2);g.add(a)});
+ [-.4,-.15,.1,.35].forEach(function(x){g.add(RB(.08,.08,.02,.03,GN,x,.2,.46,GN))});g.add(glow(0x4a8dff,2.6));return g}
+function qr(){var g=Gp();g.add(RB(1.1,1.1,.05,.05,WH,0,0,0,0x6a8fd8));for(var r=0;r<5;r++)for(var c=0;c<5;c++)if((r*3+c*5+r*c)%3==0)g.add(RB(.16,.16,.02,.02,0x14203f,(c-2)*.2,(2-r)*.2,.04));return g}
+function wrap(){var g=Gp(),k=Gp();k.position.y=1.2;g.add(k);g.userData.k=k;return g}
+function env(){var g=wrap(),k=g.userData.k;k.add(RB(1.1,1.4,.04,.05,0xffffff,.1,.25,-.1));k.add(RB(1.7,1.1,.1,.07,0xeaf3ff,0,-.1,0));
+ var sh=new THREE.Shape();sh.moveTo(-.85,.55);sh.lineTo(.85,.55);sh.lineTo(0,-.1);var fm=M(BL);fm.side=THREE.DoubleSide;var f=new THREE.Mesh(new THREE.ShapeGeometry(sh),fm);f.position.set(0,-.1,.095);k.add(f);return g}
+function kit(){var g=Gp(),t=tm();t.scale.setScalar(.85);t.position.x=-.45;g.add(t);
+ var c1=RB(.95,.6,.04,.07,0x2f7bff,.75,.55,.2,0x1457d9);c1.rotation.z=.25;c1.rotation.y=-.3;c1.add(RB(.2,.15,.02,.03,0xffd27a,-.25,.05,.03));g.add(c1);
+ var c2=RB(.95,.6,.04,.07,0xffb454,.8,.3,.45);c2.rotation.z=-.15;c2.rotation.y=-.3;g.add(c2);return g}
+function lap(){var g=pc(),a=gear(),b=gear();a.position.set(-.35,1.55,.2);a.scale.setScalar(1.2);b.position.set(.4,1.2,.2);b.scale.setScalar(.8);g.add(a);g.add(b);g.userData.gr=a;g.userData.gr2=b;return g}
+function qm(){var g=wrap(),k=g.userData.k,d=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,.2,48),M(0x1b2442,0x0f3b91));d.rotation.x=Math.PI/2;k.add(d);
+ var t=tmTex(256,256,function(x,w,h){x.fillStyle="#fff";x.font="bold 190px Segoe UI,Arial";x.textAlign="center";x.fillText("?",w/2,h/2+66)});
+ var p=new THREE.Mesh(new THREE.PlaneGeometry(1.6,1.6),new THREE.MeshBasicMaterial({map:t,transparent:true}));p.position.z=.12;k.add(p);k.add(glow(CY,3.5));return g}
+function ck(col,em){var g=wrap(),k=g.userData.k;k.add(RB(1.4,1.8,.12,.1,0xeaf0fa,0,0,0));k.add(RB(.55,.22,.14,.05,0x3b4a73,0,.88,0));
+ for(var r=0;r<4;r++){var y=.5-r*.38;k.add(RB(.22,.22,.03,.04,col,-.42,y,.08,em));k.add(RB(.6,.09,.03,.03,0x7f93b8,.15,y,.08))}return g}
+function demo(){var g=wrap(),k=g.userData.k,h=new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.25,.3,6),M(0xf4f7fb)),o=new THREE.Mesh(new THREE.CylinderGeometry(1.36,1.36,.24,6),M(BL,0x2f7bff));
+ h.geometry.rotateY(Math.PI/6);o.geometry.rotateY(Math.PI/6);h.rotation.x=o.rotation.x=Math.PI/2;k.add(o);k.add(h);
+ var t=tmTex(256,128,function(x,w,h){x.fillStyle="#14203f";x.font="bold 84px Segoe UI,Arial";x.textAlign="center";x.fillText("DEMO",w/2,h/2+28)});
+ var p=new THREE.Mesh(new THREE.PlaneGeometry(1.7,.85),new THREE.MeshBasicMaterial({map:t,transparent:true}));p.position.z=.17;k.add(p);return g}
+function cert(){var g=wrap(),k=g.userData.k,d=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.15,.2,48),M(0x1457d9,0x1457d9));d.rotation.x=Math.PI/2;k.add(d);
+ var t=tmTex(256,256,function(x,w,h){x.fillStyle="#fff";x.textAlign="center";x.font="bold 50px Segoe UI,Arial";x.fillText("Comercia",w/2,h/2);x.font="bold 70px Segoe UI,Arial";x.fillText("2.0",w/2,h/2+70)});
+ var p=new THREE.Mesh(new THREE.PlaneGeometry(1.7,1.7),new THREE.MeshBasicMaterial({map:t,transparent:true}));p.position.z=.12;k.add(p);
+ var c=ITM.ok();c.scale.setScalar(.55);c.position.set(.75,-.75,.2);k.add(c);k.add(glow(CY,3.6));return g}
+var OB={pc:pc,tm:tm,ph:ph,cld:cld,pay:pay,rt:rt,env:env,kit:kit,lap:lap,qm:qm,demo:demo,cert:cert,ck:function(){return ck(0x2f7bff,0x2f7bff)},ck2:function(){return ck(GN,0)}},
+ SZ={pc:.85,tm:1.1,ph:1,cld:1.2,pay:1,rt:1.2,env:1,kit:1,lap:.85,qm:1,ck:1,ck2:1,demo:1,cert:1};
+var ITM={ord:function(){var g=Gp();g.add(RB(.8,1,.05,.08,0xeaf3ff,0,0,0,0x2a5bd7));g.add(RB(.5,.1,.02,.03,BL,0,.3,.04));g.add(RB(.5,.07,.02,.02,0x7f93b8,0,.05,.04));g.add(RB(.5,.07,.02,.02,0x7f93b8,0,-.15,.04));return g},
+ ok:function(){var g=Gp(),d=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.1,40),M(WH,0x8fb0ea));d.rotation.x=Math.PI/2;g.add(d);var a=RB(.14,.4,.06,.03,BL,-.27,-.06,.09),b=RB(.14,.75,.06,.03,BL,.135,.065,.09),rg=new THREE.Mesh(new THREE.TorusGeometry(.55,.04,8,40),M(BL));rg.position.z=.04;a.rotation.z=.785;b.rotation.z=-.785;g.add(a);g.add(b);g.add(rg);g.scale.setScalar(1.25);return g},
+ app:function(){var g=Gp(),o=ph();o.scale.setScalar(.5);o.position.y=-.5;g.add(o);return g},qr:qr,gear:function(){var o=gear();o.scale.setScalar(1.3);return o},
+ ip:function(){return lab("IP del datáfono",2.4)},imp:function(){return lab("Importe a cobrar",2.8)}};
+var INF={ph:"Aplicación Android desarrollada por el integrador. Se ejecuta directamente en el datáfono.",tm:"Terminal de pago Android. Recibe la operación y realiza el cobro.",pay:"Servicio de pago del propio datáfono. Procesa las operaciones, como compras y devoluciones.",pc:"Software de caja (TPV) desde el que el comercio inicia el cobro.",cld:"Intermediario en la nube que entrega la operación al datáfono. Dos proveedores, Pushy y Azure, dan respaldo mutuo.",rt:"Red local del cliente. Caja y datáfono deben estar conectados a ella; su estabilidad depende de la infraestructura del cliente."};
+/* escena a partir de una descripción */
+var CX=0,SPAN=10,ACT=[],hov=null;
+function build(sp){return function(g){
+ var xs=sp.a.map(function(e){return e[1]}),ac=[];CX=(Math.min.apply(0,xs)+Math.max.apply(0,xs))/2;SPAN=Math.max.apply(0,xs)-Math.min.apply(0,xs)+3.4;if(sp.cx!=null){CX=sp.cx;SPAN=sp.sp}
+ sp.a.forEach(function(e,i){var o=OB[e[0]](),c=e[0]=="cld",x=e[1];o.userData.info=e[4]||INF[e[0]];o.userData.nm=e[2];o.userData.go=e[3];o.userData.s0=SZ[e[0]];o.userData.d=i*.15;
+  add(g,o,x,c?1.5:.1,0,.001);
+  var dk=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.55,.1,48),M(0x11265a));dk.position.x=x;g.add(dk);
+  var rg=new THREE.Mesh(new THREE.RingGeometry(1.4,1.5,48),new THREE.MeshBasicMaterial({color:CY,transparent:true,opacity:.7,side:THREE.DoubleSide}));rg.rotation.x=-Math.PI/2;rg.position.set(x,.07,0);g.add(rg);
+  L(g,e[2],x,.1,2.1,3.4);ac.push(o)});ACT=ac;
+ L(g,sp.t,CX,4.9,0,7.2,1);
+ var ty=sp.i,it=null,cv=null,tr=[],im=null,br=null,pl=[],col=ty&&ty[0]=="ok"?GN:CY;
+ var mat=function(o){return new THREE.MeshBasicMaterial({color:CY,transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false})};
+ if(sp.l){var x0=xs[0]+1.6,x1=xs[1]-1.6;g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(new THREE.Vector3(x0,1.6,.3),new THREE.Vector3(x1,1.6,.3)),2,.07,8),mat(.5)));
+  for(var j=0;j<3;j++)pl.push(add(g,glow(CY,.9),0,1.6,.3));br=[x0,x1]}
+ if(ty){var a=xs[ty[1]],b=xs[ty[2]];it=ITM[ty[0]]();it.add(glow(col,1.8));g.add(it);
+  if(a!=b){var d=b>a?1:-1;cv=new THREE.QuadraticBezierCurve3(new THREE.Vector3(a+d*1.5,1.7,.3),new THREE.Vector3((a+b)/2,3.4,.8),new THREE.Vector3(b-d*1.5,1.7,.3));
+   g.add(new THREE.Mesh(new THREE.TubeGeometry(cv,40,.03,6),mat(.3)));
+   for(var i=0;i<6;i++){var s=glow(col,.8-i*.1);s.material.opacity=.7-i*.1;g.add(s);tr.push(s)}
+   im=new THREE.Mesh(new THREE.RingGeometry(.9,1,40),new THREE.MeshBasicMaterial({color:col,transparent:true,side:THREE.DoubleSide}));im.rotation.x=-Math.PI/2;im.position.set(b,.15,0);g.add(im)}}
+ return function(t){
+  ac.forEach(function(o,i){var u=o.userData,p=sp.h===i?1.15:1;o.scale.setScalar(u.s0*p*(o===hov?1.06:1));
+   });
+  if(br)pl.forEach(function(p,j){var k=((t*.2+j/3)%1);p.position.x=lerp(br[0],br[1],k);p.material.opacity=Math.sin(k*Math.PI)});
+  if(!it)return;
+  if(cv){var k=ez((t-.4)/2.2);it.position.copy(cv.getPoint(k));
+   tr.forEach(function(s,i){s.position.copy(cv.getPoint(Math.max(0,k-.035*(i+1))));s.visible=k>.02&&k<.98});
+   im.visible=false;}
+  else it.position.set(xs[ty[1]],3.4,.3);
+  }}}
+/* contenido */
+var PS=[["env","Welcome-Pack","Envío de Welcome-Pack y documentación","El integrador recibe el Welcome-Pack con la documentación necesaria para empezar."],
+["kit","Terminal y tarjetas","Envío de terminal y tarjetas de pruebas","Se envía un terminal y tarjetas de pruebas para desarrollar y probar la integración."],
+["lap","Desarrollo de aplicación","Desarrollo de la aplicación","El integrador desarrolla su aplicación."],
+["qm","Resolución de dudas","Resolución de dudas","Las dudas que surgen durante la integración se resuelven con el equipo de Comercia."],
+["ck","UAT en integración","UAT: pruebas en integración","Pruebas en el entorno de integración, siguiendo el <b>Cuaderno de pruebas</b>."],
+["demo","Demostración","Reunión de demostración de la integración","Reunión en la que se hace la demostración de la integración."],
+["ck2","Pruebas finales","Pruebas finales en Producción","Pruebas finales (<b>Producción</b>) realizadas por Soporte Integraciones."],
+["cert","Certificación","Certificación Comercia 2.0","Certificación de la integración en <b>Comercia 2.0</b>."]];
+var PA=PS.map(function(p,i){return [p[0],(i-3.5)*5,p[1],undefined,p[3]]});
+var PROC={n:"Proceso",s:PS.map(function(p,i){return [p[1],p[2],p[3],{a:PA,h:i,i:i?[i==7?"ok":"ord",i-1,i]:["ord",0,0],t:(i+1)+". "+p[1],cx:i?((i-3.5)*5+(i-4.5)*5)/2:-17.5,sp:i?8.4:6}]})};
+var P=[["ph",-3.4,"App del integrador"],["pay",3.4,"Servicio de pago"]],C3=[["pc",-4.8,"Caja (TPV)"],["cld",0,"Nube"],["tm",4.8,"Datáfono"]],
+ N3=[["pc",-4.8,"Caja (TPV)"],["rt",0,"Red local del cliente"],["tm",4.8,"Datáfono"]],PT=[["pc",-3.4,"Caja (TPV)"],["tm",3.4,"Datáfono"]];
+var F=[
+PROC,
+{n:"Canales",s:[["Canales","Tres canales de comunicación entre la caja y el datáfono","Toca un canal para ver qué es y su recorrido paso a paso, o pulsa <b>Presentar</b> para un recorrido automático.",
+ {a:[["tm",-5.6,"App Android (AIDL)",2,"La app del integrador se ejecuta en el propio datáfono y habla con su servicio de pago. Toca para ver el recorrido."],["cld",0,"En la nube",3,"La caja envía el cobro a la nube, que lo entrega al datáfono. Toca para ver el recorrido."],["rt",5.6,"Red local (IP)",4,"La caja habla directamente con el datáfono por su IP, dentro de la misma red. Toca para ver el recorrido."]],t:"Elige un canal de comunicación"}]]},
+{n:"App Android (AIDL)",s:[
+["Canal AIDL","Canal 1 · App Android (AIDL)","Este canal funciona <b>dentro del propio datáfono</b>: la aplicación Android del integrador se conecta, mediante AIDL, con el servicio de pago del dispositivo para pedirle operaciones como compras o devoluciones.",{a:P,l:1,t:"Todo ocurre dentro del propio datáfono"}],
+["Desarrollo de la aplicación","El integrador crea la app","El integrador desarrolla una aplicación Android que se ejecuta <b>directamente en el datáfono</b>.",{a:[["ph",-3.4,"App del integrador"],["tm",3.4,"Datáfono"]],i:["app",0,1],t:"La app funciona dentro del propio datáfono"}],
+["Conexión mediante AIDL","La app se conecta al servicio de pago","La aplicación usa <b>AIDL</b> como canal de comunicación con los servicios de pago del dispositivo.",{a:P,l:1,t:"Canal de comunicación AIDL"}],
+["Solicitud de operación","La app pide una operación","La app envía una solicitud al servicio de pago, por ejemplo una <b>compra</b> o una <b>devolución</b>.",{a:P,i:["ord",0,1],t:"Solicitud: compra o devolución"}],
+["Procesamiento del pago","El servicio procesa el pago","El servicio de pago procesa la operación solicitada.",{a:P,h:1,t:"El servicio de pago procesa la operación"}],
+["Respuesta mediante AIDL","El servicio devuelve el resultado","Una vez procesada, el servicio devuelve el resultado a la app por el mismo canal AIDL.",{a:P,i:["ok",1,0],t:"Resultado por el mismo canal AIDL"}],
+["Recepción del resultado","La app recibe la respuesta","La aplicación recibe la respuesta y puede <b>continuar con su operativa</b>.",{a:P,h:0,i:["ok",0,0],t:"La app continúa con su flujo"}]]},
+{n:"En la nube",s:[
+["Canal nube","Canal 2 · En la nube","En este canal la caja (TPV) y el datáfono <b>se comunican a través de la nube</b>. La petición viaja por Pushy o Azure hasta el datáfono y el resultado vuelve a la caja.",{a:C3,i:["ord",0,2],t:"La caja y el datáfono se comunican a través de la nube"}],
+["Registro inicial","Se vincula el datáfono con un código QR","Se registra por primera vez el datáfono en un ordenador o tablet Android mediante un <b>código QR</b>.",{a:[["pc",-3.4,"Ordenador o tablet"],["tm",3.4,"Datáfono"]],i:["qr",1,0],t:"Registro inicial con código QR"}],
+["Solicitud desde el TPV","El usuario inicia el cobro","El usuario inicia una operación de pago desde el software de caja (TPV).",{a:C3,h:0,i:["ord",0,0],t:"El usuario inicia el cobro en la caja"}],
+["Envío a la nube","La caja envía la petición a la nube","El servicio instalado en el ordenador envía la solicitud de pago a la nube.",{a:C3,i:["ord",0,1],t:"El ordenador envía la solicitud a la nube"}],
+["Procesamiento en la nube","Dos proveedores para mayor seguridad","La petición puede procesarse por <b>Pushy</b> o por <b>Azure</b>. Si uno no está disponible, se intenta con el otro.",{a:[["cld",-3,"Pushy"],["cld",3,"Azure"]],h:0,i:["ord",0,1,1],t:"Si uno no está disponible, se usa el otro"}],
+["Recepción en el datáfono","La nube avisa al datáfono","La nube envía la solicitud al datáfono para que ejecute la operación de pago.",{a:C3,i:["ord",1,2],t:"La nube envía la operación al datáfono"}],
+["Ejecución del pago","El datáfono realiza el cobro","El datáfono recibe la operación y realiza el procesamiento correspondiente.",{a:C3,h:2,i:["gear",2,2],t:"El datáfono procesa el pago"}],
+["Devolución de la respuesta","El resultado vuelve a la caja","Una vez finalizada, la nube envía la respuesta al TPV.",{a:C3,i:["ok",2,0],t:"La respuesta llega a la caja"}]]},
+{n:"Red local (IP)",s:[
+["Canal red local","Canal 3 · Red local (IP)","En este canal la caja se comunica <b>directamente con el datáfono por su dirección IP</b>, siempre dentro de la misma red local del cliente.",{a:N3,i:["ord",0,2],t:"La caja habla directamente con el datáfono por su IP"}],
+["Registro de la IP","Se indica la IP del datáfono","Se configura y registra la <b>dirección IP</b> del terminal de pago en el software de caja (TPV).",{a:PT,i:["ip",1,0],t:"La caja guarda la IP del datáfono"}],
+["Solicitud desde el TPV","El usuario inicia el cobro","El usuario inicia una operación de pago desde el software de caja.",{a:PT,h:0,i:["ord",0,0],t:"El usuario inicia el cobro en la caja"}],
+["Comunicación por red local","La caja habla directamente con el datáfono","El software de caja se comunica directamente con el datáfono por su IP. Ambos deben estar en la <b>misma red local</b>.",{a:N3,i:["ord",0,2],t:"Ambos equipos deben estar en la misma red"}],
+["Recepción de la operación","El datáfono muestra el importe","El datáfono recibe la solicitud y muestra el importe que se debe cobrar.",{a:PT,h:1,i:["imp",1,1],t:"El datáfono muestra el importe"}],
+["Finalización de la operación","Se completa el pago","El datáfono realiza el proceso de pago. La estabilidad de la conexión y el estado de la transacción dependen de la <b>infraestructura del cliente</b>.",{a:PT,i:["ok",1,0],t:"La estabilidad depende de la red del cliente"}]]}
+];
+/* motor */
+var stage=$("stage"),scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,.1,100),ren=new THREE.WebGLRenderer({antialias:true,alpha:true}),cvs=ren.domElement;
+ren.setPixelRatio(Math.min(devicePixelRatio,2));stage.appendChild(cvs);
+scene.add(new THREE.AmbientLight(0x8fa8e0,.9));var dl=new THREE.DirectionalLight(0xffffff,1);dl.position.set(4,8,6);scene.add(dl);
+var pl1=new THREE.PointLight(CY,1.2,22);pl1.position.set(0,3,4);scene.add(pl1);
+var grid=new THREE.GridHelper(60,60,0x2f6df0,0x163a80);grid.material.transparent=true;grid.material.opacity=.4;grid.position.y=-.02;scene.add(grid);
+var pg=new THREE.BufferGeometry(),pa=[];for(var i=0;i<160;i++)pa.push((Math.random()-.5)*28,Math.random()*8,(Math.random()-.5)*12);
+pg.setAttribute("position",new THREE.Float32BufferAttribute(pa,3));
+var pts=new THREE.Points(pg,new THREE.PointsMaterial({color:0x8fb8ff,size:.07,transparent:true,opacity:.7,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(pts);
+var fl=0,cur=0,t0=performance.now(),grp=null,upd=null,auto=false,az=0,zm=1,px=0,py=0,dn=0,mvd=0,sx=0;
+function card(o){var c=$("card");if(!o){c.style.display="none";return}c.innerHTML="<b>"+o.userData.nm+"</b><br>"+o.userData.info;c.style.display="block"}
+function show(f,i){fl=f;var S=F[f].s;cur=Math.max(0,Math.min(S.length-1,i));var s=S[cur],last=cur==S.length-1;card(null);hov=null;
+ $("who").textContent=S.length>1?F[f].n+" · "+(f>1?(cur?"Paso "+cur+" de "+(S.length-1):"Qué es este canal"):"Paso "+(cur+1)+" de "+S.length):F[f].n;$("title").textContent=s[1];$("text").innerHTML=s[2];
+ $("prev").disabled=f==0&&cur==0;$("next").textContent=last?(f==F.length-1?"Volver al inicio ↺":f<2?"Siguiente →":"Siguiente canal →"):"Siguiente →";
+ $("fill").style.width=((cur+1)/S.length*100)+"%";
+ Array.prototype.forEach.call(document.querySelectorAll("#tabs button"),function(b,j){b.className=j===f?"on":""});
+ $("dots").innerHTML="";S.forEach(function(_,j){var d=document.createElement("i");d.className=j===cur?"on":"";d.onclick=function(){show(fl,j)};$("dots").appendChild(d)});
+ if(grp)scene.remove(grp);grp=Gp();scene.add(grp);upd=build(s[3])(grp);t0=performance.now()}
+function next(){var S=F[fl].s;if(cur<S.length-1)show(fl,cur+1);else show((fl+1)%F.length,0)}
+function prev(){if(cur>0)show(fl,cur-1);else if(fl>0)show(fl-1,F[fl-1].s.length-1)}
+F.forEach(function(f,j){var b=document.createElement("button");b.textContent=f.n;b.onclick=function(){show(j,0)};$("tabs").appendChild(b)});
+$("prev").onclick=prev;$("next").onclick=next;
+$("auto").onclick=function(){auto=!auto;this.textContent=auto?"⏸ Pausa":"▶ Presentar"};setInterval(function(){if(auto)next()},7500);
+$("fs").onclick=function(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()};
+document.addEventListener("keydown",function(e){if(e.key==="ArrowRight"||e.key===" ")next();else if(e.key==="ArrowLeft")prev()});
+var rc=new THREE.Raycaster(),mv=new THREE.Vector2();
+function hit(e){var r=cvs.getBoundingClientRect();mv.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);rc.setFromCamera(mv,cam);
+ var h=rc.intersectObjects(ACT,true);if(!h.length)return null;var o=h[0].object;while(o&&!o.userData.info)o=o.parent;return o}
+cvs.onpointerdown=function(e){dn=1;mvd=0;sx=e.clientX;cvs.setPointerCapture(e.pointerId)};
+cvs.onpointermove=function(e){var r=cvs.getBoundingClientRect();px=(e.clientX-r.left)/r.width-.5;py=(e.clientY-r.top)/r.height-.5;
+ if(dn){var dx=e.clientX-sx;if(Math.abs(dx)>3)mvd=1;az=Math.max(-.9,Math.min(.9,az+dx*.004));sx=e.clientX}else{hov=hit(e);cvs.style.cursor=hov?"pointer":"grab";card(hov)}};
+cvs.onpointerup=function(e){dn=0;if(mvd)return;var o=hit(e);if(!o)return;if(o.userData.go!=null)show(o.userData.go,0);else{card(o);setTimeout(function(){card(null)},5000)}};
+cvs.addEventListener("wheel",function(e){e.preventDefault();zm=Math.max(.7,Math.min(1.4,zm+e.deltaY*.001))},{passive:false});
+function resize(){var w=stage.clientWidth,h=stage.clientHeight;ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener("resize",resize);
+var goal=new THREE.Vector3(),tgt=new THREE.Vector3(0,1.4,0),want=new THREE.Vector3();
+function loop(now){requestAnimationFrame(loop);var t=(now-t0)/1000,dist=Math.max(10,(SPAN/2+2.2)/(.414*cam.aspect))*zm,an=az;
+ goal.set(CX+dist*Math.sin(an),3.8+(dist-10)*.12,dist*Math.cos(an));cam.position.lerp(goal,.07);want.set(CX,1.4,0);tgt.lerp(want,.07);cam.lookAt(tgt);
+ pts.visible=false;if(upd)upd(t);ren.render(scene,cam)}
+resize();show(0,0);requestAnimationFrame(loop);
+</script>
+</body>
+</html>
